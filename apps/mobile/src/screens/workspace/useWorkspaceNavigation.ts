@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import type { MemoFilterMode } from "@edgeever/client/mobile";
 import type { useSession } from "../../lib/session";
 import { hasDiagramDocumentMarker, markdownToDoc, type MemoDetail } from "@edgeever/shared/mobile-native";
@@ -26,6 +26,7 @@ export type RichEditingSession = {
 
 export function useWorkspaceNavigationAndEditors({
   activeView,
+  autoSelectedDemoNotebookRef,
   clearSelection,
   client,
   dataScope,
@@ -52,6 +53,7 @@ export function useWorkspaceNavigationAndEditors({
   toggleSelectedMemo,
 }: {
   activeView: "notes" | "settings";
+  autoSelectedDemoNotebookRef: MutableRefObject<boolean>;
   clearSelection: () => void;
   client: ReturnType<typeof useSession>["client"];
   dataScope: string;
@@ -172,6 +174,7 @@ export function useWorkspaceNavigationAndEditors({
 
   const showAllNotes = () => {
     setStartupNotebookPending(false);
+    autoSelectedDemoNotebookRef.current = true;
     if (memoView === "notebook" && !selectedTag) void rememberMobileNotebook(dataScope, null);
     setActiveView("notes");
     setMemoView("notebook");

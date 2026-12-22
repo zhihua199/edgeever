@@ -1,4 +1,4 @@
-import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
   getRecentNotebookUpdate,
   getStartupNotebookTarget,
@@ -20,6 +20,8 @@ import {
   writeMobileTapBodyToEdit,
   type MobileMemoListDensity,
 } from "../../lib/preferences";
+import type { MobileLocaleMode } from "../WorkspaceSettingsView";
+import { isEnglishMobileLocale } from "../workspace-utils";
 
 export const ALL_NOTES_ID = "all";
 
@@ -28,6 +30,7 @@ export function useWorkspacePreferences({
   activeNotebookId,
   dataScope,
   isInitialNotebookRefreshPending,
+  localePreference,
   memoView,
   notebooks,
   notebooksQueryIsError,
@@ -40,6 +43,7 @@ export function useWorkspacePreferences({
   activeNotebookId: string;
   dataScope: string;
   isInitialNotebookRefreshPending: boolean;
+  localePreference: MobileLocaleMode;
   memoView: "notebook" | "trash";
   notebooks: Notebook[];
   notebooksQueryIsError: boolean;
@@ -55,6 +59,7 @@ export function useWorkspacePreferences({
   const [startupNotebookPending, setStartupNotebookPending] = useState(true);
   const [startupNotebookSaving, setStartupNotebookSaving] = useState(false);
   const [startupNotebookSaveFailed, setStartupNotebookSaveFailed] = useState(false);
+  const autoSelectedDemoNotebookRef = useRef(false);
 
   const [memoListDensity, setMemoListDensity] = useState<MobileMemoListDensity>("preview");
   const [imageCompressionEnabled, setImageCompressionEnabled] = useState(true);
@@ -112,6 +117,35 @@ export function useWorkspacePreferences({
     setActiveNotebookId,
     startupNotebookPending,
   ]);
+
+  useEffect(() => {
+    if (initialStartupNotebookState?.preference.mode !== "all") return;
+    const english = isEnglishMobileLocale(localePreference);
+    const notebookIdForSlug = (slug: string, fallbackId: string) =>
+      notebooks.find((notebook) => notebook.slug === slug)?.id ?? fallbackId;
+    const preferredNotebookId = notebookIdForSlug(
+      english ? "feature-demos" : "demo-features",
+      english ? "nb_demo_features_en" : "nb_demo_features",
+    );
+    const alternateNotebookId = notebookIdForSlug(
+      english ? "demo-features" : "feature-demos",
+      english ? "nb_demo_features" : "nb_demo_features_en",
+    );
+
+    if (!notebooks.some((notebook) => notebook.id === preferredNotebookId)) {
+      return;
+    }
+
+    if (!autoSelectedDemoNotebookRef.current && activeNotebookId === ALL_NOTES_ID && !selectedTag) {
+      autoSelectedDemoNotebookRef.current = true;
+      setActiveNotebookId(preferredNotebookId);
+      return;
+    }
+
+    if (activeNotebookId === alternateNotebookId) {
+      setActiveNotebookId(preferredNotebookId);
+    }
+  }, [activeNotebookId, initialStartupNotebookState, localePreference, notebooks, selectedTag, setActiveNotebookId]);
 
   useEffect(() => {
     if (notebooksQueryIsSuccess && !notebooksQueryIsFetching && activeNotebookId !== ALL_NOTES_ID && !activeNotebook) {
@@ -172,6 +206,7 @@ export function useWorkspacePreferences({
   };
 
   return {
+    autoSelectedDemoNotebookRef,
     startupNotebookPreference,
     startupNotebookPending,
     setStartupNotebookPending,
