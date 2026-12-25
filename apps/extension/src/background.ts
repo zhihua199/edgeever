@@ -198,7 +198,9 @@ const createClipMenus = () => {
   }
 };
 
-chrome.runtime.onInstalled.addListener(registerClipMenus);
+chrome.runtime.onInstalled.addListener(() => {
+  registerClipMenus();
+});
 
 chrome.contextMenus?.onClicked.addListener((info: { menuItemId?: string | number; srcUrl?: string; pageUrl?: string; frameUrl?: string; linkUrl?: string; frameId?: number; selectionText?: string }, tab?: { id?: number; url?: string; title?: string }) => {
   if (PLATFORM_MENUS.some((menu) => menu.id === info.menuItemId)) {

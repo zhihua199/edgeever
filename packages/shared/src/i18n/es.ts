@@ -923,6 +923,28 @@ export const es = {
     "nodeText": "Texto del nodo",
     "nodeIcon": "Icono del nodo",
     "changeNodeIcon": "Cambiar icono del nodo",
+    "boundaryMembership": "Límite",
+    "noBoundary": "Sin límite",
+    "detachFromBoundary": "Desvincular del límite",
+    "edgeKind": "Tipo de conexión",
+    "edgeKindDependency": "Dependencia",
+    "edgeKindRequest": "Solicitud",
+    "edgeKindAsync": "Asíncrona",
+    "edgeKindData": "Flujo de datos",
+    "edgeBidirectional": "Bidireccional",
+    "nodeColor": "Color personalizado",
+    "resetColor": "Restablecer color",
+    "alignNodes": "Alinear y distribuir",
+    "alignLeft": "Alinear a la izquierda",
+    "alignCenter": "Centrar horizontalmente",
+    "alignRight": "Alinear a la derecha",
+    "alignTop": "Alinear arriba",
+    "alignMiddle": "Centrar verticalmente",
+    "alignBottom": "Alinear abajo",
+    "distributeHorizontal": "Distribuir horizontalmente",
+    "distributeVertical": "Distribuir verticalmente",
+    "groupNodes": "Agrupar formas",
+    "ungroupNodes": "Desagrupar formas",
     "addNodeImage": "Añadir imagen",
     "replaceNodeImage": "Cambiar imagen",
     "removeNodeImage": "Quitar imagen",
@@ -1535,6 +1557,10 @@ export const es = {
     "sourcePlaceholder": "https://github.com/owner/edgeever-plugin",
     "install": "Instalar",
     restoreFailed: "No se pudieron restaurar algunos complementos o temas. Revisa los errores e inténtalo de nuevo.",
+    "platform": {
+      "desktopOnly": "Solo en escritorio",
+      "unsupported": "No disponible en esta plataforma",
+    },
     "installing": "Instalando…",
     "empty": "Este espacio de trabajo aún no tiene plugins ni temas instalados.",
     "syncDescription": "La lista de plugins instalados se sincroniza entre dispositivos. La IA de los plugins sigue el modo de agente actual (agente integrado o local).",
@@ -2389,7 +2415,20 @@ export const es = {
     }
   },
   "accountInfo": {
-    "title": "Cuenta actual"
+    "title": "Cuenta actual",
+    "cloudService": "Servicio gestionado",
+    "cloudBilling": "Plan y facturación",
+    "cloudUpgrade": "Elegir plan",
+    "cloudTrial": "Prueba",
+    "cloudTierBadge": {
+      "trial": "Prueba",
+      "free": "Free"
+    },
+    "cloudPlans": {
+      "free": "Free",
+      "pro": "Pro",
+      "ultra": "Ultra"
+    }
   },
   "systemInfo": {
     "title": "Información del sistema",
@@ -2431,6 +2470,7 @@ export const es = {
       "web": "Web"
     },
     "deploymentPlatform": "Plataforma de implementación",
+    "serviceEdition": "Tipo de servicio",
     "deploymentPlatforms": {
       "cloudflare": "Cloudflare",
       "docker": "Docker",
@@ -2492,6 +2532,7 @@ export const es = {
     "copyFailed": "Error al copiar. Comprueba los permisos del portapapeles e inténtalo de nuevo.",
     "copyFieldLabel": "Campo",
     "copyValueLabel": "Valor",
+    "clientAheadOfCloudInstance": "Este cliente es más reciente que la instancia de EdgeEver Cloud conectada. Las actualizaciones del servidor se aplican automáticamente; vuelve a comprobarlo en breve.",
     "clientAheadOfInstanceByPlatform": {
       "cloudflare": "Este cliente es más reciente que la instancia en la nube conectada. Puedes esperar a la actualización automática diaria de la instancia o ejecutar el flujo de trabajo Update deployed EdgeEver.",
       "docker": "Este cliente es más reciente que la instancia en la nube conectada. Puedes esperar a la actualización automática diaria de la instancia o ejecutar ./update.sh en el directorio de instalación (por defecto ~/edgeever).",
@@ -3329,6 +3370,9 @@ export const es = {
       "imageEmbedFailed": "Imagen exportada, pero no se pudo incluir ninguna de las {{total}} imágenes de la nota."
     },
     "imageShare": {
+      "scope": "Contenido a exportar",
+      "selectionOnly": "Solo selección",
+      "wholeNote": "Nota completa",
       "title": "Compartir como imagen",
       "description": "Genera una atractiva tarjeta para compartir con temas, tipografía y diseño personalizables.",
       "previewAlt": "Vista previa de la tarjeta de imagen de la nota",
@@ -3708,6 +3752,9 @@ export const es = {
     "showBranding": "Mostrar distintivo de EdgeEver",
     "publishedWith": "Impulsado por EdgeEver",
     "independentHostingNotice": "El contenido es alojado de forma independiente por este sitio",
+    "userContentDisclaimer": "Contenido publicado por el usuario, no respaldado por EdgeEver",
+    "reportAbuse": "Denunciar abuso",
+    "publicContentPolicyNotice": "Cualquier persona con el enlace puede ver este contenido. No publiques material ilegal, explícito, fraudulento o que infrinja derechos; los enlaces que incumplan pueden retirarse de inmediato.",
     "demoDisabled": "El uso compartido público está desactivado en el entorno de demostración.",
     "readOnly": "Compartido de solo lectura",
     "wideContent": "Contenido ancho",
@@ -3784,9 +3831,18 @@ export const es = {
     "codeBlockActions": "Acciones del bloque de código",
     "syncCodeLanguageAll": "Aplicar idioma a todos los bloques de código",
     "syncCodeLanguagePlaintext": "Aplicar idioma solo a los bloques de texto plano",
+    "deleteCodeBlock": "Eliminar bloque de código",
+    "deleteCodeBlockConfirmTitle": "¿Eliminar bloque de código?",
+    "deleteCodeBlockConfirmDescription": "Solo se eliminará el bloque de código seleccionado. Los bloques adyacentes y el resto del contenido de la nota se conservarán.",
+    "insertBlankLineBetweenCodeBlocks": "Insertar una línea en blanco entre bloques de código",
     "codeCopied": "Copiado",
     "codeCopyFailed": "Error al copiar",
     "codeLanguage": "Lenguaje de programación",
+    "searchCodeLanguage": "Buscar lenguajes",
+    "codeLanguageNoResults": "No hay lenguajes coincidentes",
+    "codeDescription": "Descripción del bloque de código",
+    "codeDescriptionPlaceholder": "Añadir descripción (opcional)",
+    "codeDescriptionLimitReached": "Se alcanzó el límite de {{max}} caracteres",
     "plainText": "Texto sin formato",
     embeddedWhiteboard: "Pizarra incrustada",
     "mermaidDiagram": "Insertar diagrama de Mermaid",
@@ -4145,6 +4201,8 @@ export const es = {
     "errorInvalidCode": "El código es incorrecto o ya se ha utilizado. Espera al siguiente código e inténtalo de nuevo.",
     "errorInvalidRecoveryCode": "El código de recuperación es incorrecto o ya se ha utilizado.",
     "errorSetupExpired": "Esta configuración ha caducado. Vuelve a empezar.",
+    "setupExpiredBadge": "Caducado",
+    "restartSetup": "Volver a empezar",
     "errorRateLimited": "Demasiados intentos. Inténtalo de nuevo más tarde.",
     "errorUnavailable": "El servidor no puede leer el secreto de tu autenticador. Usa un código de recuperación en su lugar.",
     "errorFailed": "Algo salió mal. Inténtalo de nuevo.",
@@ -4263,6 +4321,36 @@ export const es = {
       "read:tags": "Leer etiquetas",
       "write:tags": "Gestionar etiquetas",
       "ai:generate": "Generar resúmenes de notas en vídeo"
+    },
+    "oauthGrants": {
+      "title": "Clientes OAuth autorizados",
+      "empty": "Aún no hay clientes OAuth autorizados",
+      "loading": "Cargando clientes autorizados...",
+      "revoke": "Revocar",
+      "revokeConfirmTitle": "¿Revocar el acceso de “{{name}}”?",
+      "revokeConfirmDescription": "Los clientes que usen esta conexión OAuth perderán inmediatamente el acceso a MCP.",
+      "revokeConfirmLabel": "Revocar acceso",
+      "clientIdLabel": "ID de cliente: {{clientId}}",
+      "createdAtLabel": "Autorizado {{time}}",
+      "lastUsedLabel": "Último uso {{time}}"
+    },
+    "oauthAuthorize": {
+      "title": "Autorizar acceso MCP",
+      "subtitle": "Elige a qué puede acceder “{{name}}” en tu espacio de trabajo de EdgeEver.",
+      "verifying": "Verificando metadatos del cliente...",
+      "invalidTitle": "Solicitud de autorización no válida",
+      "invalidParams": "Faltan parámetros obligatorios de OAuth 2.1 o PKCE en este enlace.",
+      "accountLabel": "Cuenta conectada",
+      "clientIdLabel": "Cliente verificado",
+      "redirectUriLabel": "URL de devolución",
+      "requestedScopeLabel": "Ámbito solicitado",
+      "requestedScopeNone": "No especificado",
+      "permissionsTitle": "Permisos de acceso",
+      "deny": "Denegar",
+      "approve": "Aprobar acceso",
+      "redirecting": "Redirigiendo al cliente...",
+      "returnToWorkspace": "Volver al espacio",
+      "errorGeneric": "No se pudo completar la autorización. Inténtalo de nuevo."
     }
   },
   "advancedPlay": {
@@ -4602,5 +4690,14 @@ export const es = {
       "diagramReadOnly": "Diagrama de solo lectura",
       "diagramReadOnlyHint": "La edición visual de diagramas está disponible actualmente en Web y escritorio."
     }
+  },
+  "legal": {
+    "title": "Licencia de código abierto y aviso legal",
+    "summary": "Este software se distribuye bajo la licencia GNU Affero General Public License v3.0 (AGPL-3.0) SIN NINGUNA GARANTÍA. Puede usarlo, modificarlo y redistribuirlo conforme a los términos de la AGPL-3.0.",
+    "networkSourceOffer": "Según la sección 13 de la AGPL-3.0, quien opere una versión modificada a través de una red debe ofrecer a los usuarios el código fuente completo correspondiente sin coste.",
+    "viewLicense": "Ver licencia AGPL-3.0",
+    "sourceCode": "Código fuente",
+    "trademarkPolicy": "Política de marcas",
+    "noWarrantyShort": "AGPL-3.0 · Sin garantía"
   }
 } as const;
