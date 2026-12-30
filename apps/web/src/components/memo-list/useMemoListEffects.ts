@@ -114,60 +114,6 @@ export function useMemoListEffects({
 }: UseMemoListEffectsOptions) {
   const previousSelectionModeRef = useRef(selectionMode);
   const skipSelectedMemoAutoScrollRef = useRef(false);
-  const savedListScrollRef = useRef<{ memoId: string | null; scrollTop: number } | null>(null);
-
-  // Mobile hides the list (display:none) while a note is open, which drops
-  // the virtualized scroller's position. Persist it and restore on return.
-  useEffect(() => {
-    const scrollContainer = listScrollRef.current;
-    if (!scrollContainer) return;
-    const storageKey = "edgeever:memo-list-scroll";
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? "null") as
-        | { memoId: string | null; scrollTop: number }
-        | null;
-      if (saved && typeof saved.scrollTop === "number") savedListScrollRef.current = saved;
-    } catch {
-      // sessionStorage unavailable; in-memory ref still covers pane switches.
-    }
-    let frame = 0;
-    const handleScroll = () => {
-      if (scrollContainer.getClientRects().length === 0) return;
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        if (scrollContainer.getClientRects().length === 0) return;
-        savedListScrollRef.current = { memoId: selectedMemoId, scrollTop: scrollContainer.scrollTop };
-        try {
-          sessionStorage.setItem(storageKey, JSON.stringify(savedListScrollRef.current));
-        } catch {
-          // Ignore storage failures (private mode, quota).
-        }
-      });
-    };
-    scrollContainer.addEventListener("scroll", handleScroll, { passive: true });
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      const saved = savedListScrollRef.current;
-      if (!saved || isDesktopViewport()) return;
-      requestAnimationFrame(() => {
-        if (scrollContainer.getClientRects().length === 0) return;
-        if (Math.abs(scrollContainer.scrollTop - saved.scrollTop) > 2) {
-          scrollContainer.scrollTop = saved.scrollTop;
-        }
-        // If the note moved in the list (e.g. re-sorted by update time),
-        // make sure the opened note itself is back in view.
-        if (saved.memoId && saved.memoId === selectedMemoId && selectedIndex >= 0) {
-          memoListVirtualizer.scrollToIndex(selectedIndex, { align: "auto" });
-        }
-      });
-    });
-    observer.observe(scrollContainer);
-    return () => {
-      cancelAnimationFrame(frame);
-      scrollContainer.removeEventListener("scroll", handleScroll);
-      observer.disconnect();
-    };
-  }, [listScrollRef, memoListVirtualizer, selectedIndex, selectedMemoId]);
 
   useEffect(() => {
     const nextTargetId = resolveSelectionMoveTargetNotebookId(
