@@ -82,10 +82,8 @@ export const ImageViewer = ({
         "Photo gallery": viewerLabel,
         "Zoom in": zoomInLabel,
         "Zoom out": zoomOutLabel,
-  previousLabel,
-  nextLabel,
-  images,
-  index,
+        Previous:  previousLabel,
+          Next: nextLabel,
       }}
       toolbar={{ buttons: ["zoom", "close"] }}
       carousel={{ finite: !hasMultiple, padding: 24, imageFit: "contain" }}
