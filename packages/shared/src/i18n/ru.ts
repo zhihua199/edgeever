@@ -3159,6 +3159,8 @@ export const ru = {
     imageViewer: "Просмотр изображений",
     imageZoomIn: "Приблизить",
     imageZoomOut: "Отдалить",
+    "previousImage": "Предыдущее изображение",
+    "nextImage": "Следующее изображение",
     closeImagePreview: "Закрыть просмотр",
     resourceActions: {
       download: "Скачать",

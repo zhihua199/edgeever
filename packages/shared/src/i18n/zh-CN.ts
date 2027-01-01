@@ -3160,6 +3160,8 @@ export const zhCN = {
     imageViewer: "图片查看器",
     imageZoomIn: "放大图片",
     imageZoomOut: "缩小图片",
+    "previousImage": "上一张",
+    "nextImage": "下一张",
     closeImagePreview: "关闭图片查看器",
     resourceActions: {
       download: "下载",

@@ -179,6 +179,10 @@ export const EditorPaneOverlays = ({
             viewerLabel={t("editor.imageViewer")}
             zoomInLabel={t("editor.imageZoomIn")}
             zoomOutLabel={t("editor.imageZoomOut")}
+            previousLabel={t("editor.previousImage")}
+            nextLabel={t("editor.nextImage")}
+            images={imagePreview.images}
+            index={imagePreview.index}
             onClose={onCloseImagePreview}
           />
         </Suspense>

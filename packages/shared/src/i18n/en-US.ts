@@ -3135,6 +3135,8 @@ export const enUS = {
     imageViewer: "Image viewer",
     imageZoomIn: "Zoom in image",
     imageZoomOut: "Zoom out image",
+    previousImage: "Previous image",
+    nextImage: "Next image",
     closeImagePreview: "Close image viewer",
     resourceActions: {
       download: "Download",

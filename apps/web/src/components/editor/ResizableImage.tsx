@@ -31,6 +31,8 @@ export type ImageMenuRequestDetail = {
 };
 
 export type ImagePreviewRequestDetail = {
+  images?: { url: string; alt: string }[];
+  index?: number;
   url: string;
   alt: string;
 };
@@ -203,13 +205,26 @@ const ResizableImageNodeView = ({
     if (!src) return;
     hideImageMenu();
     editor.view.dispatch(editor.state.tr.setMeta(imageSelectionKey, null));
+    const images: { url: string; alt: string }[] = [];
+    let index = 0;
+    const position = getPos();
+    editor.state.doc.descendants((child, childPosition) => {
+      if (child.type.name !== "image") return true;
+      const childSrc = typeof child.attrs.src === "string" ? child.attrs.src : "";
+      if (!childSrc) return true;
+      if (childPosition === position) index = images.length;
+      images.push({ url: childSrc, alt: (typeof child.attrs.title === "string" && child.attrs.title) || (typeof child.attrs.alt === "string" ? child.attrs.alt : "") });
+      return true;
+    });
     window.dispatchEvent(new CustomEvent<ImagePreviewRequestDetail>(IMAGE_PREVIEW_SHOW_EVENT, {
       detail: {
         url: src,
         alt: title || alt,
+        images,
+        index,
       },
     }));
-  }, [alt, editor, hideImageMenu, src, title]);
+  }, [alt, editor, getPos, hideImageMenu, src, title]);
 
   const updateWidth = useCallback((nextWidth: number) => {
     if (!editor.isEditable || isImageInGallery(editor.state.doc, getPos())) return;

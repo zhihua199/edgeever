@@ -3160,6 +3160,8 @@ export const zhTW = {
     imageViewer: "圖片檢視器",
     imageZoomIn: "放大圖片",
     imageZoomOut: "縮小圖片",
+    "previousImage": "上一張",
+    "nextImage": "下一張",
     closeImagePreview: "關閉圖片檢視器",
     resourceActions: {
       download: "下載",

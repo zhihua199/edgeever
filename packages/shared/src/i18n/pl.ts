@@ -3148,6 +3148,8 @@ export const pl = {
     imageViewer: "Przeglądarka obrazów",
     imageZoomIn: "Powiększ obraz",
     imageZoomOut: "Pomniejsz obraz",
+    previousImage: "Poprzedni obraz",
+    nextImage: "Następny obraz",
     closeImagePreview: "Zamknij przeglądarkę obrazów",
     resourceActions: {
       download: "Pobierz",

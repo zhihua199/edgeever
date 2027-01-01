@@ -3354,6 +3354,8 @@ export const de = {
     "imageViewer": "Bildbetrachter",
     "imageZoomIn": "Bild vergrößern",
     "imageZoomOut": "Bild verkleinern",
+    "previousImage": "Vorheriges Bild",
+    "nextImage": "Nächstes Bild",
     "closeImagePreview": "Bildbetrachter schließen",
     "resourceActions": {
       "download": "Herunterladen",

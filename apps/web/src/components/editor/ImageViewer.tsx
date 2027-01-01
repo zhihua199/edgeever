@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import Lightbox from "yet-another-react-lightbox";
 import Zoom from "yet-another-react-lightbox/plugins/zoom";
 import "yet-another-react-lightbox/styles.css";
@@ -17,6 +18,10 @@ type ImageViewerProps = {
   viewerLabel: string;
   zoomInLabel: string;
   zoomOutLabel: string;
+  previousLabel?: string;
+  nextLabel?: string;
+  images?: { url: string; alt: string }[];
+  index?: number;
   onClose: () => void;
 };
 
@@ -30,20 +35,43 @@ export const ImageViewer = ({
   viewerLabel,
   zoomInLabel,
   zoomOutLabel,
+  previousLabel,
+  nextLabel,
+  images,
+  index,
   onClose,
 }: ImageViewerProps) => {
-  const resolvedSlides = (slides?.length ? slides : src ? [{ src, alt }] : []).map((slide) => ({
+  const resolvedSlides = (slides?.length ? slides : images?.length ? images.map((image) => ({ src: image.url, alt: image.alt })) : src ? [{ src, alt }] : []).map((slide) => ({
     src: slide.src,
     alt: slide.alt || viewerLabel,
     imageFit: "contain" as const,
   }));
+  const [controlsVisible, setControlsVisible] = useState(true);
+  const hideTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    const showControls = () => {
+      setControlsVisible(true);
+      if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = window.setTimeout(() => setControlsVisible(false), 2500);
+    };
+    showControls();
+    window.addEventListener("mousemove", showControls);
+    window.addEventListener("touchstart", showControls, { passive: true });
+    return () => {
+      window.removeEventListener("mousemove", showControls);
+      window.removeEventListener("touchstart", showControls);
+      if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
+    };
+  }, [open]);
   if (!open || resolvedSlides.length === 0) return null;
 
   const hasMultiple = resolvedSlides.length > 1;
-  const safeIndex = Math.max(0, Math.min(resolvedSlides.length - 1, initialIndex));
+  const safeIndex = Math.max(0, Math.min(resolvedSlides.length - 1, index ?? initialIndex));
 
   return (
     <Lightbox
+      className={"edgeever-image-viewer" + (controlsVisible ? "" : " is-controls-hidden")}
       open
       close={onClose}
       index={safeIndex}
@@ -54,6 +82,10 @@ export const ImageViewer = ({
         "Photo gallery": viewerLabel,
         "Zoom in": zoomInLabel,
         "Zoom out": zoomOutLabel,
+  previousLabel,
+  nextLabel,
+  images,
+  index,
       }}
       toolbar={{ buttons: ["zoom", "close"] }}
       carousel={{ finite: !hasMultiple, padding: 24, imageFit: "contain" }}

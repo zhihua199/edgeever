@@ -246,7 +246,19 @@
   padding-top: 0.3rem;
 }
 
+.edgeever-image-viewer .yarl__navigation_prev,
+.edgeever-image-viewer .yarl__navigation_next {
+  transition: opacity 300ms ease;
+}
+
+.edgeever-image-viewer.is-controls-hidden .yarl__navigation_prev,
+.edgeever-image-viewer.is-controls-hidden .yarl__navigation_next {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .ProseMirror .edgeever-image-preview-control {
+  display: none;
   position: absolute;
   right: 0.5rem;
   top: 0.5rem;
@@ -466,7 +478,8 @@
 }
 
 @media (hover: none) {
-  .ProseMirror .edgeever-image-preview-control {
+.ProseMirror .edgeever-image-preview-control {
+  display: none;
     opacity: 1;
     pointer-events: auto;
   }

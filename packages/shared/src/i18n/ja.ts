@@ -3148,6 +3148,8 @@ export const ja = {
     imageViewer: "画像ビューア",
     imageZoomIn: "画像を拡大",
     imageZoomOut: "画像を縮小",
+    previousImage: "前の画像",
+    nextImage: "次の画像",
     closeImagePreview: "画像ビューアを閉じる",
     resourceActions: {
       download: "ダウンロード",

@@ -3354,6 +3354,8 @@ export const es = {
     "imageViewer": "Visor de imágenes",
     "imageZoomIn": "Acercar imagen",
     "imageZoomOut": "Alejar imagen",
+    "previousImage": "Imagen anterior",
+    "nextImage": "Imagen siguiente",
     "closeImagePreview": "Cerrar visor de imágenes",
     "resourceActions": {
       "download": "Descargar",
