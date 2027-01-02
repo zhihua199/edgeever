@@ -251,12 +251,6 @@
   transition: opacity 300ms ease;
 }
 
-.edgeever-image-viewer.is-controls-hidden .yarl__navigation_prev,
-.edgeever-image-viewer.is-controls-hidden .yarl__navigation_next {
-  opacity: 0;
-  pointer-events: none;
-}
-
 @media (hover: none) {
   .edgeever-image-viewer .yarl__navigation_prev,
   .edgeever-image-viewer .yarl__navigation_next {
