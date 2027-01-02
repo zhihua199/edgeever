@@ -149,31 +149,68 @@ export function useMemoListEffects({
     const observer = new IntersectionObserver((entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) { pendingListRestoreRef.current = true; return; }
       const saved = savedListScrollRef.current;
-      if (!saved || isDesktopViewport()) { pendingListRestoreRef.current = false; return; } restoringRef.current = true; restoreUntilRef.current = Date.now() + 3200; listRestoreCancelledRef.current = false; window.setTimeout(() => { restoringRef.current = false; }, 1600);
-      // Retry for about a second: while the virtualized list is still
-      // paginating in, scrollHeight may be too small and the browser
-      // clamps scrollTop, wiping out a single restore attempt.
+      if (isDesktopViewport()) { pendingListRestoreRef.current = false; return; }
+      const hasSelectedMemo = selectedIndex >= 0 && Boolean(selectedMemoId);
+      if (!hasSelectedMemo && !saved) { pendingListRestoreRef.current = false; return; }
+      const wasPendingRestore = pendingListRestoreRef.current;
+      const isSelectedMemoVisible = () => {
+        if (!selectedMemoId) return false;
+        const memoElement = scrollContainer.querySelector(
+          '[data-memo-id="' + CSS.escape(selectedMemoId) + '"]',
+        );
+        if (!memoElement) return false;
+        const memoRect = memoElement.getBoundingClientRect();
+        const containerRect = scrollContainer.getBoundingClientRect();
+        return memoRect.bottom > containerRect.top && memoRect.top < containerRect.bottom;
+      };
+      // Already showing the opened note (e.g. selection changed while the
+      // list stayed visible): leave the position alone instead of jumping.
+      if (hasSelectedMemo && !wasPendingRestore && isSelectedMemoVisible()) return;
+      restoringRef.current = true;
+      restoreUntilRef.current = Date.now() + 3200;
+      listRestoreCancelledRef.current = false;
+      // Center the opened note as the primary restore and retry until its
+      // element is really in the viewport. The saved scrollTop is only a
+      // fallback when there is no selected index; applying both on every
+      // retry made them fight and the list jump or fall back to the top.
       let attempts = 0;
-      const restore = () => { if (listRestoreCancelledRef.current) return;
+      let stableChecks = 0;
+      let centeredSelectedMemo = false;
+      const stopRestore = () => {
+        if (restoreTimer !== undefined) window.clearInterval(restoreTimer);
+        restoreTimer = undefined;
+        restoringRef.current = false;
+        pendingListRestoreRef.current = false;
+        restoreUntilRef.current = 0;
+      };
+      const restore = () => {
+        if (listRestoreCancelledRef.current) { stopRestore(); return; }
         if (scrollContainer.getClientRects().length === 0) return;
-        if (Math.abs(scrollContainer.scrollTop - saved.scrollTop) > 2) {
+        if (hasSelectedMemo) {
+          if (isSelectedMemoVisible() && (centeredSelectedMemo || !wasPendingRestore)) {
+            stableChecks += 1;
+            if (stableChecks >= 2) stopRestore();
+            return;
+          }
+          stableChecks = 0;
+          centeredSelectedMemo = true;
+          memoListVirtualizer.scrollToIndex(selectedIndex, { align: "center" });
+          return;
+        }
+        if (saved && Math.abs(scrollContainer.scrollTop - saved.scrollTop) > 2) {
+          stableChecks = 0;
           scrollContainer.scrollTop = saved.scrollTop;
+          return;
         }
-        // If the note moved in the list (e.g. re-sorted by update time),
-        // make sure the opened note itself is back in view.
-        if (saved.memoId && saved.memoId === selectedMemoId && selectedIndex >= 0) {
-          memoListVirtualizer.scrollToIndex(selectedIndex, { align: "auto" });
-        }
+        stableChecks += 1;
+        if (stableChecks >= 2) stopRestore();
       };
       if (restoreTimer !== undefined) window.clearInterval(restoreTimer);
       requestAnimationFrame(restore);
       restoreTimer = window.setInterval(() => {
         attempts += 1;
         restore();
-        if ((listRestoreCancelledRef.current || attempts >= 30) && restoreTimer !== undefined) {
-          window.clearInterval(restoreTimer);
-          restoreTimer = undefined; restoringRef.current = false; pendingListRestoreRef.current = false; restoreUntilRef.current = 0;
-        }
+        if (attempts >= 30) stopRestore();
       }, 100);
     });
     observer.observe(scrollContainer);
