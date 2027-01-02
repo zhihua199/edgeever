@@ -291,13 +291,14 @@ export const WorkspaceSidebarAndList = ({
       </aside>
 
       <section
+        aria-hidden={!runtime.isDesktop && visibleActivePane === "editor"}
         className={cn(
-          "edgeever-workspace-memo-list relative min-w-0 overflow-hidden border-r",          // Mobile: keep mounted (invisible + fixed) instead of display:none to preserve scroll.
+          "edgeever-workspace-memo-list relative min-w-0 overflow-hidden border-r",          // Mobile: the editor is an opaque overlay, so keep the list in-flow and painted underneath it with classes identical to the list state. Toggling invisible/fixed discards the text tiles and resizes the virtualizer viewport, so swipe-back re-rasterizes every glyph (text flash).
           desktopFocusModeActive
             ? "hidden"
             : !hideMemoListPane
-              ? (visibleActivePane === "memos" ? "block lg:block" : "invisible pointer-events-none fixed inset-0 -z-10 lg:visible lg:pointer-events-auto lg:relative lg:inset-auto lg:z-auto lg:block")
-              : (visibleActivePane === "memos" ? "block lg:hidden" : "invisible pointer-events-none fixed inset-0 -z-10 lg:hidden"),
+              ? (visibleActivePane === "memos" || visibleActivePane === "editor" ? "block lg:block" : "invisible pointer-events-none fixed inset-0 -z-10 lg:visible lg:pointer-events-auto lg:relative lg:inset-auto lg:z-auto lg:block")
+              : (visibleActivePane === "memos" || visibleActivePane === "editor" ? "block lg:hidden" : "invisible pointer-events-none fixed inset-0 -z-10 lg:hidden"),
         )}
       >
         <MemoListPane
