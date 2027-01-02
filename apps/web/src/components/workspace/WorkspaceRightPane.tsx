@@ -287,7 +287,7 @@ export const WorkspaceRightPane = ({
     <section
       className={cn(
         "edgeever-workspace-editor relative min-h-0 min-w-0 lg:block",
-        visibleActivePane === "editor" ? (rightView === "editor" ? "block max-lg:absolute max-lg:inset-0 max-lg:z-40" : "block") : "hidden",
+        visibleActivePane === "editor" ? "block bg-background max-lg:absolute max-lg:inset-0 max-lg:z-40" : "hidden",
         showMobileSettingsNav && "pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0",
       )}
     >
