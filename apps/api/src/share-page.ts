@@ -119,13 +119,13 @@ const pageHeaders = (contentType: string) => {
 const injectArticle = (html: string, article: string) => {
   if (!article) return html;
   let injected = false;
-  const withRoot = html.replace(/<div\b([^>]*\bid=["']root["'][^>]*)>\s*<\/div>/i, (_match, attrs: string) => {
+  /* The shell's #root holds a boot placeholder; replace it so React swaps this article for the app instead of rendering a second copy beside it. */   const withRoot = html.replace(/<div\b([^>]*\bid=["']root["'][^>]*)>[\s\S]*?<\/div>(\s*)(?=<script\b|<\/body>)/i, (_match, attrs: string, tail: string) => {
     injected = true;
-    return `<div${attrs}>${article}</div>`;
+    return `<div${attrs}>${article}</div>${tail}`;
   });
   if (injected) return withRoot;
-  if (/<\/body>/i.test(html)) return html.replace(/<\/body>/i, () => `${article}</body>`);
-  return `${html}${article}`;
+  // If the shell shape changes, serve it as-is rather than appending a second copy of the article outside #root.
+  return html;
 };
 
 /**
