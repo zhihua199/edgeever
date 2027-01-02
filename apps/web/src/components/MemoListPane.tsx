@@ -48,7 +48,7 @@ import {
 import { ClipboardCopyNotice } from "./ClipboardCopyNotice";
 import { MemoCard } from "./MemoCard";
 import { MemoListContextMenu } from "./memo-list/MemoListContextMenu";
-import { MemoListHeader } from "./memo-list/MemoListHeader";
+import { MemoListHeader } from "./memo-list/MemoListHeader"; import { MemoListMobileScrollbar } from "./memo-list/MemoListMobileScrollbar";
 import { buildMemoActionGroups } from "./memo-list/memo-action-groups";
 import {
   getSelectionCountLabel,
@@ -167,7 +167,7 @@ export const MemoListPane = ({
   sharedNotebooks = [],
   selectedSharedNotebookId = null,
   onSelectSharedNotebook,
-  isOnline = true,
+  isOnline = true, mobileListActive = true,
 }: {
   isLoading: boolean;
   isRefreshing: boolean;
@@ -176,7 +176,7 @@ export const MemoListPane = ({
   sharedNotebooks?: SharedWithMeNotebook[];
   selectedSharedNotebookId?: string | null;
   onSelectSharedNotebook?: (notebookId: string | null) => void;
-  isOnline?: boolean;
+  isOnline?: boolean; mobileListActive?: boolean;
   notebooks: Notebook[];
   notebook: Notebook | null;
   selectedTag: string | null;
@@ -737,7 +737,7 @@ export const MemoListPane = ({
 
       <div
         ref={setListScrollNode}
-        className="relative min-h-0 flex-1 overflow-y-auto p-3 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:px-2 lg:py-2 lg:pb-3 lg:[scrollbar-gutter:stable_both-edges]"
+        className="relative min-h-0 flex-1 overflow-y-auto max-lg:[scrollbar-width:none] max-lg:[&::-webkit-scrollbar]:hidden p-3 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:px-2 lg:py-2 lg:pb-3 lg:[scrollbar-gutter:stable_both-edges]"
       >
         {view === "shared" && !isOnline ? (
           <div className="rounded-md border border-dashed border-amber-300 bg-amber-50 px-4 py-9 text-center text-xs leading-5 text-amber-900">
@@ -835,7 +835,7 @@ export const MemoListPane = ({
         )}
       </div>
 
-      {/* Keep the virtual trigger in the document viewport so fixed coordinates
+      <MemoListMobileScrollbar scrollElement={listScrollElement} active={mobileListActive} /> {/* Keep the virtual trigger in the document viewport so fixed coordinates
           are not offset by the memo pane's backdrop-filter containing block. */}
       <MemoListContextMenu
         memoContextMenu={memoContextMenu}
