@@ -837,7 +837,7 @@ export const WorkspaceApp = ({
           )}
           <main
             className={cn(
-              "edgeever-workspace-grid grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)]",
+              "edgeever-workspace-grid relative grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)]",
               workspaceGridLayoutClass,
               !hideSidebarPane && desktopNotebookSidebarCollapsed && "edgeever-workspace-grid--sidebar-collapsed"
             )}
