@@ -258,6 +258,11 @@
   }
 }
 
+@media (hover: none) {
+  .edgeever-image-viewer .yarl__slide { padding: 0;  }
+  .edgeever-image-viewer .yarl__slide_image { max-width: 100vw; }
+}
+
 .ProseMirror .edgeever-image-preview-control {
   display: none;
   position: absolute;
