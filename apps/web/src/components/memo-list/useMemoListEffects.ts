@@ -114,7 +114,7 @@ export function useMemoListEffects({
 }: UseMemoListEffectsOptions) {
   const previousSelectionModeRef = useRef(selectionMode);
   const skipSelectedMemoAutoScrollRef = useRef(false);
-  const savedListScrollRef = useRef<{ memoId: string | null; scrollTop: number } | null>(null); const restoringRef = useRef(false); const restoreUntilRef = useRef(0); const lastSavedAtRef = useRef(0);
+  const savedListScrollRef = useRef<{ memoId: string | null; scrollTop: number } | null>(null); const restoringRef = useRef(false); const pendingListRestoreRef = useRef(false); const listRestoreCancelledRef = useRef(false); const restoreUntilRef = useRef(0); const lastSavedAtRef = useRef(0);
 
   // Mobile hides the list (display:none) while a note is open, which drops
   // the virtualized scroller's position. Persist it and restore on return.
@@ -131,12 +131,12 @@ export function useMemoListEffects({
       // sessionStorage unavailable; in-memory ref still covers pane switches.
     }
     let frame = 0;
-    const handleScroll = () => { if (restoringRef.current || Date.now() < restoreUntilRef.current) return; if (scrollContainer.scrollTop === 0 && (savedListScrollRef.current?.scrollTop ?? 0) > 0 && Date.now() - lastSavedAtRef.current < 2000) return;
+    const handleScroll = () => { if (restoringRef.current || Date.now() < restoreUntilRef.current) return; if (scrollContainer.scrollTop === 0 && (savedListScrollRef.current?.scrollTop ?? 0) > 0 && (pendingListRestoreRef.current || Date.now() - lastSavedAtRef.current < 2000)) return;
       if (scrollContainer.getClientRects().length === 0) return;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         if (scrollContainer.getClientRects().length === 0) return;
-        if (restoringRef.current || Date.now() < restoreUntilRef.current) return; if (scrollContainer.scrollTop === 0 && (savedListScrollRef.current?.scrollTop ?? 0) > 0 && Date.now() - lastSavedAtRef.current < 2000) return; savedListScrollRef.current = { memoId: selectedMemoId, scrollTop: scrollContainer.scrollTop }; lastSavedAtRef.current = Date.now();
+        if (restoringRef.current || Date.now() < restoreUntilRef.current) return; if (scrollContainer.scrollTop === 0 && (savedListScrollRef.current?.scrollTop ?? 0) > 0 && (pendingListRestoreRef.current || Date.now() - lastSavedAtRef.current < 2000)) return; savedListScrollRef.current = { memoId: selectedMemoId, scrollTop: scrollContainer.scrollTop }; lastSavedAtRef.current = Date.now();
         try {
           sessionStorage.setItem(storageKey, JSON.stringify(savedListScrollRef.current));
         } catch {
@@ -144,17 +144,17 @@ export function useMemoListEffects({
         }
       });
     };
-    scrollContainer.addEventListener("scroll", handleScroll, { passive: true });
+    scrollContainer.addEventListener("scroll", handleScroll, { passive: true }); const cancelListRestore = () => { listRestoreCancelledRef.current = true; pendingListRestoreRef.current = false; restoringRef.current = false; restoreUntilRef.current = 0; }; scrollContainer.addEventListener("pointerdown", cancelListRestore, { passive: true }); scrollContainer.addEventListener("touchstart", cancelListRestore, { passive: true }); scrollContainer.addEventListener("wheel", cancelListRestore, { passive: true });
     let restoreTimer: number | undefined;
     const observer = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
+      if (!entries.some((entry) => entry.isIntersecting)) { pendingListRestoreRef.current = true; return; }
       const saved = savedListScrollRef.current;
-      if (!saved || isDesktopViewport()) return; restoringRef.current = true; restoreUntilRef.current = Date.now() + 1500; window.setTimeout(() => { restoringRef.current = false; }, 1600);
+      if (!saved || isDesktopViewport()) { pendingListRestoreRef.current = false; return; } restoringRef.current = true; restoreUntilRef.current = Date.now() + 3200; listRestoreCancelledRef.current = false; window.setTimeout(() => { restoringRef.current = false; }, 1600);
       // Retry for about a second: while the virtualized list is still
       // paginating in, scrollHeight may be too small and the browser
       // clamps scrollTop, wiping out a single restore attempt.
       let attempts = 0;
-      const restore = () => {
+      const restore = () => { if (listRestoreCancelledRef.current) return;
         if (scrollContainer.getClientRects().length === 0) return;
         if (Math.abs(scrollContainer.scrollTop - saved.scrollTop) > 2) {
           scrollContainer.scrollTop = saved.scrollTop;
@@ -170,9 +170,9 @@ export function useMemoListEffects({
       restoreTimer = window.setInterval(() => {
         attempts += 1;
         restore();
-        if (attempts >= 10 && restoreTimer !== undefined) {
+        if ((listRestoreCancelledRef.current || attempts >= 30) && restoreTimer !== undefined) {
           window.clearInterval(restoreTimer);
-          restoreTimer = undefined;
+          restoreTimer = undefined; restoringRef.current = false; pendingListRestoreRef.current = false; restoreUntilRef.current = 0;
         }
       }, 100);
     });
@@ -180,7 +180,7 @@ export function useMemoListEffects({
     return () => {
       if (restoreTimer !== undefined) window.clearInterval(restoreTimer);
       cancelAnimationFrame(frame);
-      scrollContainer.removeEventListener("scroll", handleScroll);
+      scrollContainer.removeEventListener("scroll", handleScroll); scrollContainer.removeEventListener("pointerdown", cancelListRestore); scrollContainer.removeEventListener("touchstart", cancelListRestore); scrollContainer.removeEventListener("wheel", cancelListRestore);
       observer.disconnect();
     };
   }, [listScrollRef, memoListVirtualizer, selectedIndex, selectedMemoId]);
@@ -235,8 +235,8 @@ export function useMemoListEffects({
       if (remaining < 480) onLoadMoreMemos();
     };
     handleScroll();
-    scrollContainer.addEventListener("scroll", handleScroll, { passive: true });
-    return () => scrollContainer.removeEventListener("scroll", handleScroll);
+    scrollContainer.addEventListener("scroll", handleScroll, { passive: true }); const cancelListRestore = () => { listRestoreCancelledRef.current = true; pendingListRestoreRef.current = false; restoringRef.current = false; restoreUntilRef.current = 0; }; scrollContainer.addEventListener("pointerdown", cancelListRestore, { passive: true }); scrollContainer.addEventListener("touchstart", cancelListRestore, { passive: true }); scrollContainer.addEventListener("wheel", cancelListRestore, { passive: true });
+    return () => { scrollContainer.removeEventListener("scroll", handleScroll); scrollContainer.removeEventListener("pointerdown", cancelListRestore); scrollContainer.removeEventListener("touchstart", cancelListRestore); scrollContainer.removeEventListener("wheel", cancelListRestore); };
   }, [hasMoreMemos, isLoadingMoreMemos, listScrollRef, onLoadMoreMemos]);
 
   useEffect(() => {
