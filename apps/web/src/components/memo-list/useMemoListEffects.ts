@@ -114,7 +114,7 @@ export function useMemoListEffects({
 }: UseMemoListEffectsOptions) {
   const previousSelectionModeRef = useRef(selectionMode);
   const skipSelectedMemoAutoScrollRef = useRef(false);
-  const savedListScrollRef = useRef<{ memoId: string | null; scrollTop: number } | null>(null);
+  const savedListScrollRef = useRef<{ memoId: string | null; scrollTop: number } | null>(null); const restoringRef = useRef(false); const restoreUntilRef = useRef(0); const lastSavedAtRef = useRef(0);
 
   // Mobile hides the list (display:none) while a note is open, which drops
   // the virtualized scroller's position. Persist it and restore on return.
@@ -126,17 +126,17 @@ export function useMemoListEffects({
       const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? "null") as
         | { memoId: string | null; scrollTop: number }
         | null;
-      if (saved && typeof saved.scrollTop === "number") savedListScrollRef.current = saved;
+      if (saved && typeof saved.scrollTop === "number") { savedListScrollRef.current = saved; lastSavedAtRef.current = Date.now(); }
     } catch {
       // sessionStorage unavailable; in-memory ref still covers pane switches.
     }
     let frame = 0;
-    const handleScroll = () => {
+    const handleScroll = () => { if (restoringRef.current || Date.now() < restoreUntilRef.current) return; if (scrollContainer.scrollTop === 0 && (savedListScrollRef.current?.scrollTop ?? 0) > 0 && Date.now() - lastSavedAtRef.current < 2000) return;
       if (scrollContainer.getClientRects().length === 0) return;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         if (scrollContainer.getClientRects().length === 0) return;
-        savedListScrollRef.current = { memoId: selectedMemoId, scrollTop: scrollContainer.scrollTop };
+        if (restoringRef.current || Date.now() < restoreUntilRef.current) return; if (scrollContainer.scrollTop === 0 && (savedListScrollRef.current?.scrollTop ?? 0) > 0 && Date.now() - lastSavedAtRef.current < 2000) return; savedListScrollRef.current = { memoId: selectedMemoId, scrollTop: scrollContainer.scrollTop }; lastSavedAtRef.current = Date.now();
         try {
           sessionStorage.setItem(storageKey, JSON.stringify(savedListScrollRef.current));
         } catch {
@@ -149,7 +149,7 @@ export function useMemoListEffects({
     const observer = new IntersectionObserver((entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
       const saved = savedListScrollRef.current;
-      if (!saved || isDesktopViewport()) return;
+      if (!saved || isDesktopViewport()) return; restoringRef.current = true; restoreUntilRef.current = Date.now() + 1500; window.setTimeout(() => { restoringRef.current = false; }, 1600);
       // Retry for about a second: while the virtualized list is still
       // paginating in, scrollHeight may be too small and the browser
       // clamps scrollTop, wiping out a single restore attempt.
