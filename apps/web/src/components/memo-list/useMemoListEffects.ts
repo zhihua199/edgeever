@@ -114,10 +114,11 @@ export function useMemoListEffects({
 }: UseMemoListEffectsOptions) {
   const previousSelectionModeRef = useRef(selectionMode);
   const skipSelectedMemoAutoScrollRef = useRef(false);
-  const savedListScrollRef = useRef<{ memoId: string | null; scrollTop: number } | null>(null); const restoringRef = useRef(false); const pendingListRestoreRef = useRef(false); const listRestoreCancelledRef = useRef(false); const restoreUntilRef = useRef(0); const lastSavedAtRef = useRef(0);
+  const savedListScrollRef = useRef<{ memoId: string | null; scrollTop: number } | null>(null); const lastSavedAtRef = useRef(0);
 
-  // Mobile hides the list (display:none) while a note is open, which drops
-  // the virtualized scroller's position. Persist it and restore on return.
+  // Mobile keeps the list mounted (invisible) while a note is open, so its
+  // scrollTop survives returning. Persist it only for a first reveal
+  // (deep link / reload); ordinary returns must not adjust scroll at all.
   useEffect(() => {
     const scrollContainer = listScrollRef.current;
     if (!scrollContainer) return;
@@ -149,12 +150,12 @@ export function useMemoListEffects({
       if (memoId) persistListScroll(memoId);
     };
     let frame = 0;
-    const handleScroll = () => { if (restoringRef.current || Date.now() < restoreUntilRef.current) return; if (scrollContainer.scrollTop === 0 && (savedListScrollRef.current?.scrollTop ?? 0) > 0 && (pendingListRestoreRef.current || Date.now() - lastSavedAtRef.current < 2000)) return;
+    const handleScroll = () => { if (scrollContainer.scrollTop === 0 && (savedListScrollRef.current?.scrollTop ?? 0) > 0 && Date.now() - lastSavedAtRef.current < 2000) return;
       if (scrollContainer.getClientRects().length === 0) return;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         if (scrollContainer.getClientRects().length === 0) return;
-        if (restoringRef.current || Date.now() < restoreUntilRef.current) return; if (scrollContainer.scrollTop === 0 && (savedListScrollRef.current?.scrollTop ?? 0) > 0 && (pendingListRestoreRef.current || Date.now() - lastSavedAtRef.current < 2000)) return; savedListScrollRef.current = { memoId: selectedMemoId, scrollTop: scrollContainer.scrollTop }; lastSavedAtRef.current = Date.now();
+        if (scrollContainer.scrollTop === 0 && (savedListScrollRef.current?.scrollTop ?? 0) > 0 && Date.now() - lastSavedAtRef.current < 2000) return; savedListScrollRef.current = { memoId: selectedMemoId, scrollTop: scrollContainer.scrollTop }; lastSavedAtRef.current = Date.now();
         try {
           sessionStorage.setItem(storageKey, JSON.stringify(savedListScrollRef.current));
         } catch {
@@ -163,72 +164,30 @@ export function useMemoListEffects({
       });
     };
     scrollContainer.addEventListener("scroll", handleScroll, { passive: true });
-    scrollContainer.addEventListener("click", handleListClickCapture, true); const cancelListRestore = () => { scrollContainer.style.visibility = ""; listRestoreCancelledRef.current = true; pendingListRestoreRef.current = false; restoringRef.current = false; restoreUntilRef.current = 0; }; scrollContainer.addEventListener("pointerdown", cancelListRestore, { passive: true }); scrollContainer.addEventListener("touchstart", cancelListRestore, { passive: true }); scrollContainer.addEventListener("wheel", cancelListRestore, { passive: true });
-    let restoreFrame = 0;
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) {
-        pendingListRestoreRef.current = true;
-        // Hide while the pane is away so the return never paints the
-        // dropped (top) position for a frame before restoring.
-        if (!isDesktopViewport()) scrollContainer.style.visibility = "hidden";
-        return;
-      }
-      const saved = savedListScrollRef.current;
-      if (isDesktopViewport() || !saved) {
-        pendingListRestoreRef.current = false;
-        scrollContainer.style.visibility = "";
-        return;
-      }
-      const wasPendingRestore = pendingListRestoreRef.current;
-      if (!wasPendingRestore && Math.abs(scrollContainer.scrollTop - saved.scrollTop) <= 1) {
-        scrollContainer.style.visibility = "";
-        return;
-      }
-      // Restore the exact saved position while hidden: no scrollToIndex,
-      // so the list reappears precisely where it was left. Show it once
-      // scrollTop stays within 1px of the saved value for two consecutive
-      // frames, or after 600ms at the latest to avoid a blank list.
-      scrollContainer.style.visibility = "hidden";
-      restoringRef.current = true;
-      restoreUntilRef.current = Date.now() + 700;
-      listRestoreCancelledRef.current = false;
-      let stableFrames = 0;
-      const deadline = performance.now() + 600;
-      const stopRestore = () => {
-        cancelAnimationFrame(restoreFrame);
-        scrollContainer.style.visibility = "";
-        restoringRef.current = false;
-        pendingListRestoreRef.current = false;
-        restoreUntilRef.current = 0;
-      };
-      const restore = () => {
-        if (listRestoreCancelledRef.current) { stopRestore(); return; }
-        if (scrollContainer.getClientRects().length === 0) {
-          // Hidden again before finishing; stay hidden for the next return.
-          pendingListRestoreRef.current = true;
-          restoringRef.current = false;
-          restoreUntilRef.current = 0;
-          return;
-        }
-        if (Math.abs(scrollContainer.scrollTop - saved.scrollTop) > 1) {
-          stableFrames = 0;
-          scrollContainer.scrollTop = saved.scrollTop;
-        } else {
-          stableFrames += 1;
-        }
-        if (stableFrames >= 2 || performance.now() >= deadline) { stopRestore(); return; }
-        restoreFrame = requestAnimationFrame(restore);
-      };
-      cancelAnimationFrame(restoreFrame);
-      restoreFrame = requestAnimationFrame(restore);
-    });
-    observer.observe(scrollContainer);
-    return () => {
-      cancelAnimationFrame(restoreFrame);
-      scrollContainer.style.visibility = "";
+    scrollContainer.addEventListener("click", handleListClickCapture, true);
+      // The list stays mounted (invisible) while a note is open, so an ordinary
+      // return keeps its scrollTop untouched: never hide/show it or re-apply
+      // scroll in a retry loop, which painted a blank/jumped frame. Only the
+      // first reveal after this effect runs (deep link straight into the
+          // editor, or a reload) may need the persisted position; applying it
+        // synchronously in the observer callback lands before paint, and the
+        // observer then disconnects so later returns do nothing at all.
+        let firstRevealHandled = false;
+        const observer = new IntersectionObserver((entries) => {
+          if (firstRevealHandled || !entries.some((entry) => entry.isIntersecting)) return;
+          firstRevealHandled = true;
+          observer.disconnect();
+          const saved = savedListScrollRef.current;
+          if (isDesktopViewport() || !saved) return;
+          if (Math.abs(scrollContainer.scrollTop - saved.scrollTop) > 1) {
+            scrollContainer.scrollTop = saved.scrollTop;
+          }
+        });
+        observer.observe(scrollContainer);
+        return () => {
       cancelAnimationFrame(frame);
       scrollContainer.removeEventListener("scroll", handleScroll);
-      scrollContainer.removeEventListener("click", handleListClickCapture, true); scrollContainer.removeEventListener("pointerdown", cancelListRestore); scrollContainer.removeEventListener("touchstart", cancelListRestore); scrollContainer.removeEventListener("wheel", cancelListRestore);
+      scrollContainer.removeEventListener("click", handleListClickCapture, true);
       observer.disconnect();
     };
   }, [listScrollRef, memoListVirtualizer, selectedIndex, selectedMemoId]);
@@ -283,8 +242,8 @@ export function useMemoListEffects({
       if (remaining < 480) onLoadMoreMemos();
     };
     handleScroll();
-    scrollContainer.addEventListener("scroll", handleScroll, { passive: true }); const cancelListRestore = () => { scrollContainer.style.visibility = ""; listRestoreCancelledRef.current = true; pendingListRestoreRef.current = false; restoringRef.current = false; restoreUntilRef.current = 0; }; scrollContainer.addEventListener("pointerdown", cancelListRestore, { passive: true }); scrollContainer.addEventListener("touchstart", cancelListRestore, { passive: true }); scrollContainer.addEventListener("wheel", cancelListRestore, { passive: true });
-    return () => { scrollContainer.removeEventListener("scroll", handleScroll); scrollContainer.removeEventListener("pointerdown", cancelListRestore); scrollContainer.removeEventListener("touchstart", cancelListRestore); scrollContainer.removeEventListener("wheel", cancelListRestore); };
+    scrollContainer.addEventListener("scroll", handleScroll, { passive: true })
+    return () => { scrollContainer.removeEventListener("scroll", handleScroll); };
   }, [hasMoreMemos, isLoadingMoreMemos, listScrollRef, onLoadMoreMemos]);
 
   useEffect(() => {
