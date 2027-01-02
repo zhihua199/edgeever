@@ -145,11 +145,16 @@ export function useMemoListEffects({
       });
     };
     scrollContainer.addEventListener("scroll", handleScroll, { passive: true });
+    let restoreTimer: number | undefined;
     const observer = new IntersectionObserver((entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
       const saved = savedListScrollRef.current;
       if (!saved || isDesktopViewport()) return;
-      requestAnimationFrame(() => {
+      // Retry for about a second: while the virtualized list is still
+      // paginating in, scrollHeight may be too small and the browser
+      // clamps scrollTop, wiping out a single restore attempt.
+      let attempts = 0;
+      const restore = () => {
         if (scrollContainer.getClientRects().length === 0) return;
         if (Math.abs(scrollContainer.scrollTop - saved.scrollTop) > 2) {
           scrollContainer.scrollTop = saved.scrollTop;
@@ -159,10 +164,21 @@ export function useMemoListEffects({
         if (saved.memoId && saved.memoId === selectedMemoId && selectedIndex >= 0) {
           memoListVirtualizer.scrollToIndex(selectedIndex, { align: "auto" });
         }
-      });
+      };
+      if (restoreTimer !== undefined) window.clearInterval(restoreTimer);
+      requestAnimationFrame(restore);
+      restoreTimer = window.setInterval(() => {
+        attempts += 1;
+        restore();
+        if (attempts >= 10 && restoreTimer !== undefined) {
+          window.clearInterval(restoreTimer);
+          restoreTimer = undefined;
+        }
+      }, 100);
     });
     observer.observe(scrollContainer);
     return () => {
+      if (restoreTimer !== undefined) window.clearInterval(restoreTimer);
       cancelAnimationFrame(frame);
       scrollContainer.removeEventListener("scroll", handleScroll);
       observer.disconnect();
