@@ -257,6 +257,13 @@
   pointer-events: none;
 }
 
+@media (hover: none) {
+  .edgeever-image-viewer .yarl__navigation_prev,
+  .edgeever-image-viewer .yarl__navigation_next {
+    display: none;
+  }
+}
+
 .ProseMirror .edgeever-image-preview-control {
   display: none;
   position: absolute;
