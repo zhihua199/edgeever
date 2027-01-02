@@ -47,9 +47,11 @@ export const ImageViewer = ({
     imageFit: "contain" as const,
   }));
   const [controlsVisible, setControlsVisible] = useState(true);
+  const [currentIndex, setCurrentIndex] = useState(0);
   const hideTimerRef = useRef<number | null>(null);
   useEffect(() => {
     if (!open) return;
+    setCurrentIndex(index ?? initialIndex);
     const showControls = () => {
       setControlsVisible(true);
       if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
@@ -63,7 +65,7 @@ export const ImageViewer = ({
       window.removeEventListener("touchstart", showControls);
       if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
     };
-  }, [open]);
+  }, [open, index, initialIndex]);
   if (!open || resolvedSlides.length === 0) return null;
 
   const hasMultiple = resolvedSlides.length > 1;
@@ -74,7 +76,8 @@ export const ImageViewer = ({
       className={"edgeever-image-viewer" + (controlsVisible ? "" : " is-controls-hidden")}
       open
       close={onClose}
-      index={safeIndex}
+      index={Math.max(0, Math.min(resolvedSlides.length - 1, currentIndex))}
+      on={{ view: ({ index: nextIndex }) => setCurrentIndex(nextIndex) }}
       slides={resolvedSlides}
       plugins={[Zoom]}
       labels={{
