@@ -313,7 +313,7 @@ export const WorkspaceSidebarAndList = ({
             selection.setSelectedMemoId(null);
           }}
           isOnline={isOnline}
-          mobileListActive={visibleActivePane === "memos"} memos={queries.memos}
+          mobileListActive={visibleActivePane === "memos" || visibleActivePane === "editor"} memos={queries.memos}
           totalMemoCount={queries.totalMemoCount}
           hasMoreMemos={Boolean(queries.memosQuery.hasNextPage)}
           isLoadingMoreMemos={queries.memosQuery.isFetchingNextPage}
