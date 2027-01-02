@@ -43,7 +43,7 @@ const shell = `<!doctype html>
     <title>EdgeEver</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><style>.edgeever-boot{}</style><div class="edgeever-boot"><div></div><div>正在加载 EdgeEver…</div></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>`;
