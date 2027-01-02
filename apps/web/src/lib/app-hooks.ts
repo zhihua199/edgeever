@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { flushSync } from "react-dom";
 
 const APP_BACK_HISTORY_MARKER = "__edgeever_app_back__";
 
@@ -49,7 +50,7 @@ const ensureBrowserBackLayerListener = () => {
     }
 
     removeBrowserBackLayer(layer.id);
-    layer.onBack();
+    flushSync(() => layer.onBack());
   });
   browserBackLayerPopStateAttached = true;
 };
