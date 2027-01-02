@@ -130,6 +130,24 @@ export function useMemoListEffects({
     } catch {
       // sessionStorage unavailable; in-memory ref still covers pane switches.
     }
+    const persistListScroll = (memoId: string | null) => {
+      if (scrollContainer.getClientRects().length === 0) return;
+      savedListScrollRef.current = { memoId, scrollTop: scrollContainer.scrollTop };
+      lastSavedAtRef.current = Date.now();
+      try {
+        sessionStorage.setItem(storageKey, JSON.stringify(savedListScrollRef.current));
+      } catch {
+        // Ignore storage failures (private mode, quota).
+      }
+    };
+    // Save the exact position in the capture phase of the tap that opens a
+    // note, before the list is hidden and its scrollTop can be dropped or
+    // overwritten. Returning then restores this precise value.
+    const handleListClickCapture = (event: MouseEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const memoId = target?.closest("[data-memo-id]")?.getAttribute("data-memo-id");
+      if (memoId) persistListScroll(memoId);
+    };
     let frame = 0;
     const handleScroll = () => { if (restoringRef.current || Date.now() < restoreUntilRef.current) return; if (scrollContainer.scrollTop === 0 && (savedListScrollRef.current?.scrollTop ?? 0) > 0 && (pendingListRestoreRef.current || Date.now() - lastSavedAtRef.current < 2000)) return;
       if (scrollContainer.getClientRects().length === 0) return;
@@ -144,80 +162,73 @@ export function useMemoListEffects({
         }
       });
     };
-    scrollContainer.addEventListener("scroll", handleScroll, { passive: true }); const cancelListRestore = () => { listRestoreCancelledRef.current = true; pendingListRestoreRef.current = false; restoringRef.current = false; restoreUntilRef.current = 0; }; scrollContainer.addEventListener("pointerdown", cancelListRestore, { passive: true }); scrollContainer.addEventListener("touchstart", cancelListRestore, { passive: true }); scrollContainer.addEventListener("wheel", cancelListRestore, { passive: true });
-    let restoreTimer: number | undefined;
+    scrollContainer.addEventListener("scroll", handleScroll, { passive: true });
+    scrollContainer.addEventListener("click", handleListClickCapture, true); const cancelListRestore = () => { scrollContainer.style.visibility = ""; listRestoreCancelledRef.current = true; pendingListRestoreRef.current = false; restoringRef.current = false; restoreUntilRef.current = 0; }; scrollContainer.addEventListener("pointerdown", cancelListRestore, { passive: true }); scrollContainer.addEventListener("touchstart", cancelListRestore, { passive: true }); scrollContainer.addEventListener("wheel", cancelListRestore, { passive: true });
+    let restoreFrame = 0;
     const observer = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) { pendingListRestoreRef.current = true; return; }
+      if (!entries.some((entry) => entry.isIntersecting)) {
+        pendingListRestoreRef.current = true;
+        // Hide while the pane is away so the return never paints the
+        // dropped (top) position for a frame before restoring.
+        if (!isDesktopViewport()) scrollContainer.style.visibility = "hidden";
+        return;
+      }
       const saved = savedListScrollRef.current;
-      if (isDesktopViewport()) { pendingListRestoreRef.current = false; return; }
-      const hasSelectedMemo = selectedIndex >= 0 && Boolean(selectedMemoId);
-      if (!hasSelectedMemo && !saved) { pendingListRestoreRef.current = false; return; }
+      if (isDesktopViewport() || !saved) {
+        pendingListRestoreRef.current = false;
+        scrollContainer.style.visibility = "";
+        return;
+      }
       const wasPendingRestore = pendingListRestoreRef.current;
-      const isSelectedMemoVisible = () => {
-        if (!selectedMemoId) return false;
-        const memoElement = scrollContainer.querySelector(
-          '[data-memo-id="' + CSS.escape(selectedMemoId) + '"]',
-        );
-        if (!memoElement) return false;
-        const memoRect = memoElement.getBoundingClientRect();
-        const containerRect = scrollContainer.getBoundingClientRect();
-        return memoRect.bottom > containerRect.top && memoRect.top < containerRect.bottom;
-      };
-      // Already showing the opened note (e.g. selection changed while the
-      // list stayed visible): leave the position alone instead of jumping.
-      if (hasSelectedMemo && !wasPendingRestore && isSelectedMemoVisible()) return;
+      if (!wasPendingRestore && Math.abs(scrollContainer.scrollTop - saved.scrollTop) <= 1) {
+        scrollContainer.style.visibility = "";
+        return;
+      }
+      // Restore the exact saved position while hidden: no scrollToIndex,
+      // so the list reappears precisely where it was left. Show it once
+      // scrollTop stays within 1px of the saved value for two consecutive
+      // frames, or after 600ms at the latest to avoid a blank list.
+      scrollContainer.style.visibility = "hidden";
       restoringRef.current = true;
-      restoreUntilRef.current = Date.now() + 3200;
+      restoreUntilRef.current = Date.now() + 700;
       listRestoreCancelledRef.current = false;
-      // Center the opened note as the primary restore and retry until its
-      // element is really in the viewport. The saved scrollTop is only a
-      // fallback when there is no selected index; applying both on every
-      // retry made them fight and the list jump or fall back to the top.
-      let attempts = 0;
-      let stableChecks = 0;
-      let centeredSelectedMemo = false;
+      let stableFrames = 0;
+      const deadline = performance.now() + 600;
       const stopRestore = () => {
-        if (restoreTimer !== undefined) window.clearInterval(restoreTimer);
-        restoreTimer = undefined;
+        cancelAnimationFrame(restoreFrame);
+        scrollContainer.style.visibility = "";
         restoringRef.current = false;
         pendingListRestoreRef.current = false;
         restoreUntilRef.current = 0;
       };
       const restore = () => {
         if (listRestoreCancelledRef.current) { stopRestore(); return; }
-        if (scrollContainer.getClientRects().length === 0) return;
-        if (hasSelectedMemo) {
-          if (isSelectedMemoVisible() && (centeredSelectedMemo || !wasPendingRestore)) {
-            stableChecks += 1;
-            if (stableChecks >= 2) stopRestore();
-            return;
-          }
-          stableChecks = 0;
-          centeredSelectedMemo = true;
-          memoListVirtualizer.scrollToIndex(selectedIndex, { align: "center" });
+        if (scrollContainer.getClientRects().length === 0) {
+          // Hidden again before finishing; stay hidden for the next return.
+          pendingListRestoreRef.current = true;
+          restoringRef.current = false;
+          restoreUntilRef.current = 0;
           return;
         }
-        if (saved && Math.abs(scrollContainer.scrollTop - saved.scrollTop) > 2) {
-          stableChecks = 0;
+        if (Math.abs(scrollContainer.scrollTop - saved.scrollTop) > 1) {
+          stableFrames = 0;
           scrollContainer.scrollTop = saved.scrollTop;
-          return;
+        } else {
+          stableFrames += 1;
         }
-        stableChecks += 1;
-        if (stableChecks >= 2) stopRestore();
+        if (stableFrames >= 2 || performance.now() >= deadline) { stopRestore(); return; }
+        restoreFrame = requestAnimationFrame(restore);
       };
-      if (restoreTimer !== undefined) window.clearInterval(restoreTimer);
-      requestAnimationFrame(restore);
-      restoreTimer = window.setInterval(() => {
-        attempts += 1;
-        restore();
-        if (attempts >= 30) stopRestore();
-      }, 100);
+      cancelAnimationFrame(restoreFrame);
+      restoreFrame = requestAnimationFrame(restore);
     });
     observer.observe(scrollContainer);
     return () => {
-      if (restoreTimer !== undefined) window.clearInterval(restoreTimer);
+      cancelAnimationFrame(restoreFrame);
+      scrollContainer.style.visibility = "";
       cancelAnimationFrame(frame);
-      scrollContainer.removeEventListener("scroll", handleScroll); scrollContainer.removeEventListener("pointerdown", cancelListRestore); scrollContainer.removeEventListener("touchstart", cancelListRestore); scrollContainer.removeEventListener("wheel", cancelListRestore);
+      scrollContainer.removeEventListener("scroll", handleScroll);
+      scrollContainer.removeEventListener("click", handleListClickCapture, true); scrollContainer.removeEventListener("pointerdown", cancelListRestore); scrollContainer.removeEventListener("touchstart", cancelListRestore); scrollContainer.removeEventListener("wheel", cancelListRestore);
       observer.disconnect();
     };
   }, [listScrollRef, memoListVirtualizer, selectedIndex, selectedMemoId]);
@@ -272,7 +283,7 @@ export function useMemoListEffects({
       if (remaining < 480) onLoadMoreMemos();
     };
     handleScroll();
-    scrollContainer.addEventListener("scroll", handleScroll, { passive: true }); const cancelListRestore = () => { listRestoreCancelledRef.current = true; pendingListRestoreRef.current = false; restoringRef.current = false; restoreUntilRef.current = 0; }; scrollContainer.addEventListener("pointerdown", cancelListRestore, { passive: true }); scrollContainer.addEventListener("touchstart", cancelListRestore, { passive: true }); scrollContainer.addEventListener("wheel", cancelListRestore, { passive: true });
+    scrollContainer.addEventListener("scroll", handleScroll, { passive: true }); const cancelListRestore = () => { scrollContainer.style.visibility = ""; listRestoreCancelledRef.current = true; pendingListRestoreRef.current = false; restoringRef.current = false; restoreUntilRef.current = 0; }; scrollContainer.addEventListener("pointerdown", cancelListRestore, { passive: true }); scrollContainer.addEventListener("touchstart", cancelListRestore, { passive: true }); scrollContainer.addEventListener("wheel", cancelListRestore, { passive: true });
     return () => { scrollContainer.removeEventListener("scroll", handleScroll); scrollContainer.removeEventListener("pointerdown", cancelListRestore); scrollContainer.removeEventListener("touchstart", cancelListRestore); scrollContainer.removeEventListener("wheel", cancelListRestore); };
   }, [hasMoreMemos, isLoadingMoreMemos, listScrollRef, onLoadMoreMemos]);
 
