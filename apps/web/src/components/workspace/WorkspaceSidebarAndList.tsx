@@ -292,12 +292,12 @@ export const WorkspaceSidebarAndList = ({
 
       <section
         className={cn(
-          "edgeever-workspace-memo-list relative min-w-0 overflow-hidden border-r",
+          "edgeever-workspace-memo-list relative min-w-0 overflow-hidden border-r",          // Mobile: keep mounted (invisible + fixed) instead of display:none to preserve scroll.
           desktopFocusModeActive
             ? "hidden"
             : !hideMemoListPane
-              ? (visibleActivePane === "memos" ? "block lg:block" : "hidden lg:block")
-              : (visibleActivePane === "memos" ? "block lg:hidden" : "hidden lg:hidden"),
+              ? (visibleActivePane === "memos" ? "block lg:block" : "invisible pointer-events-none fixed inset-0 -z-10 lg:visible lg:pointer-events-auto lg:relative lg:inset-auto lg:z-auto lg:block")
+              : (visibleActivePane === "memos" ? "block lg:hidden" : "invisible pointer-events-none fixed inset-0 -z-10 lg:hidden"),
         )}
       >
         <MemoListPane
